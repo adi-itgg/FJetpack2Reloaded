@@ -2,15 +2,16 @@ package me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.presentation.listene
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.application.Log;
 import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.application.port.BukkitListener;
-import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.infrastructure.hook.IslandChangeRolePrivilegeListener;
-import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.infrastructure.hook.IslandDisableFlagListener;
-import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.infrastructure.hook.SuperiorSkyblockInitializeListener;
+import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.application.port.MessageSink;
+import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.di.BeanScopeWrapper;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -26,36 +27,20 @@ import java.util.List;
 @Singleton
 public class ListenerRegistrar {
 
-    private final List<BukkitListener> listeners;
+    private BeanScopeWrapper beanScopeWrapper;
+    private List<BukkitListener> listeners;
+    private final Log log;
 
     @Inject
-    public ListenerRegistrar(@NotNull OnPlayerToggleSneakListener toggleSneak,
-                             @NotNull OnPlayerToggleFlyListener toggleFly,
-                             @NotNull OnPlayerDeathListener death,
-                             @NotNull OnPlayerInventoryClickListener inventoryClick,
-                             @NotNull OnPlayerDamagedListener damaged,
-                             @NotNull OnPlayerJoinListener join,
-                             @NotNull OnPlayerLeaveListener leave,
-                             @NotNull SuperiorSkyblockInitializeListener superiorSkyblockInitialize,
-                             @NotNull IslandChangeRolePrivilegeListener islandRolePrivilege,
-                             @NotNull IslandDisableFlagListener islandDisableFlag) {
-        this(List.of(
-                toggleSneak,
-                toggleFly,
-                death,
-                inventoryClick,
-                damaged,
-                join,
-                leave,
-                superiorSkyblockInitialize,
-                islandRolePrivilege,
-                islandDisableFlag
-        ));
+    public ListenerRegistrar(@NotNull BeanScopeWrapper beanScopeWrapper, @NotNull MessageSink messages) {
+        this(Collections.emptyList(), messages);
+        this.beanScopeWrapper = beanScopeWrapper;
     }
 
     /** The list itself, so the registration mechanics can be exercised without a container. */
-    public ListenerRegistrar(@NotNull List<BukkitListener> listeners) {
+    public ListenerRegistrar(@NotNull List<BukkitListener> listeners, @NotNull MessageSink messages) {
         this.listeners = List.copyOf(listeners);
+        this.log = new Log(getClass(), messages);;
     }
 
     /**
@@ -66,13 +51,16 @@ public class ListenerRegistrar {
      * @return the listeners that were registered, in the order they were registered
      */
     public @NotNull List<BukkitListener> registerAll(@NotNull PluginManager manager, @NotNull Plugin plugin) {
-        List<BukkitListener> registered = new ArrayList<>(listeners.size());
-        for (BukkitListener listener : listeners) {
+        List<BukkitListener> registered = new ArrayList<>(listeners().size());
+        for (BukkitListener listener : listeners()) {
             String unavailable = listener.unavailableReason();
             if (unavailable != null) {
-                plugin.getLogger().info("Skipping " + listener.getClass().getSimpleName() + ": " + unavailable);
+                String logMsg = "Skipping " + listener.getClass().getSimpleName() + ": " + unavailable;
+                plugin.getLogger().info(logMsg);
+                log.debug(logMsg);
                 continue;
             }
+            log.debug("Registered " + listener.getClass().getSimpleName());
             listener.registerEvent(manager, plugin);
             registered.add(listener);
         }
@@ -81,6 +69,9 @@ public class ListenerRegistrar {
 
     /** Every listener this plugin installs; exposed so a test can assert against it. */
     public @NotNull List<BukkitListener> listeners() {
+        if (listeners.isEmpty()) {
+            this.listeners = beanScopeWrapper.getAll(BukkitListener.class);
+        }
         return listeners;
     }
 

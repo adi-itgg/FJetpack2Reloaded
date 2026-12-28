@@ -49,7 +49,7 @@ public class FJetpack2Reloaded extends JavaPlugin {
         // plugin's jar - the lookup then finds no module and every bean is missing.
         this.beanScope = BeanScope.builder()
                 .classLoader(getClass().getClassLoader())
-                .bean(PluginFactory.Initiator.class, new PluginFactory.Initiator(this))
+                .bean(PluginFactory.Initiator.class, new PluginFactory.Initiator(this, () -> this.beanScope))
                 .build();
 
         this.messages = beanScope.get(Messages.class);

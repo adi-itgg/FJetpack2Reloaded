@@ -1,6 +1,7 @@
 package me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.di;
 
 import io.avaje.inject.Bean;
+import io.avaje.inject.BeanScope;
 import io.avaje.inject.External;
 import io.avaje.inject.Factory;
 import jakarta.inject.Inject;
@@ -24,6 +25,8 @@ import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.presentation.command.
 import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.presentation.message.Messages;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.function.Supplier;
+
 /**
  * Beans the generator cannot derive from a class alone.
  * <ul>
@@ -38,8 +41,10 @@ public class PluginFactory {
 
     /** Handed over by the plugin when it builds the scope. */
     @RequiredArgsConstructor
+    @Getter
     public static class Initiator {
-        private final @Getter JavaPlugin plugin;
+        private final JavaPlugin plugin;
+        private final Supplier<BeanScope> beanScope;
     }
 
     private final Initiator initiator;
@@ -64,6 +69,11 @@ public class PluginFactory {
     @Bean
     CommandCompleter noArgsCompleter() {
         return new NoArgsCommandCompleter(FJ2RCommand.HELP, FJ2RCommand.RELOAD, FJ2RCommand.CHECK_UPDATE);
+    }
+
+    @Bean
+    BeanScopeWrapper beanScopeWrapper() {
+        return new BeanScopeWrapper(initiator.getBeanScope());
     }
 
 }

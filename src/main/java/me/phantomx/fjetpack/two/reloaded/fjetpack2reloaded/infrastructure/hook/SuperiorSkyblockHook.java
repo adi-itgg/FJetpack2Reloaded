@@ -4,8 +4,15 @@ import jakarta.inject.Singleton;
 import lombok.val;
 import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.application.port.MessageSink;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
 
 /**
  * Lifecycle of the SuperiorSkyblock2 hook: announce it, then check a few seconds later whether the
@@ -21,13 +28,16 @@ public class SuperiorSkyblockHook {
     private final JavaPlugin plugin;
     private final MessageSink messages;
     private final SuperiorSkyblockHookState state;
+    private final SuperiorSkyblockMenuInjector superiorSkyblockMenuInjector;
 
     public SuperiorSkyblockHook(@NotNull JavaPlugin plugin,
                                 @NotNull MessageSink messages,
-                                @NotNull SuperiorSkyblockHookState state) {
+                                @NotNull SuperiorSkyblockHookState state,
+                                @NotNull SuperiorSkyblockMenuInjector superiorSkyblockMenuInjector) {
         this.plugin = plugin;
         this.messages = messages;
         this.state = state;
+        this.superiorSkyblockMenuInjector = superiorSkyblockMenuInjector;
     }
 
     /**

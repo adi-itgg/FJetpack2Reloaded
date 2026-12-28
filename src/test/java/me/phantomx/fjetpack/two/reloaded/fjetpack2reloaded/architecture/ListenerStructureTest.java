@@ -1,8 +1,11 @@
 package me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.architecture;
 
 import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.application.port.BukkitListener;
+import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.application.port.MessageSink;
+import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.di.BeanScopeWrapper;
 import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.infrastructure.hook.SuperiorSkyblock;
 import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.presentation.listener.ListenerRegistrar;
+import me.phantomx.fjetpack.two.reloaded.fjetpack2reloaded.testkit.RecordingSink;
 import org.bukkit.event.EventHandler;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
@@ -47,7 +50,7 @@ class ListenerStructureTest {
     }
 
     @Test
-    @DisplayName("the registrar's bean constructor takes every listener")
+    @DisplayName("the registrar's bean constructor takes the container lookup and message sink")
     void beanConstructorTakesEveryListener() {
         var producer = Arrays.stream(ListenerRegistrar.class.getDeclaredConstructors())
                 .filter(ctor -> ctor.isAnnotationPresent(jakarta.inject.Inject.class))
@@ -55,11 +58,7 @@ class ListenerStructureTest {
                 .orElseThrow(() -> new AssertionError("the container needs one @Inject constructor"));
 
         var wired = Arrays.stream(producer.getParameterTypes()).toList();
-        var expected = listenerClasses();
-        var missing = expected.stream().filter(type -> !wired.contains(type)).map(Class::getSimpleName).toList();
-
-        assertEquals(expected.size(), wired.size(), "constructor takes: " + wired);
-        assertTrue(missing.isEmpty(), "never wired in: " + missing);
+        assertEquals(List.of(BeanScopeWrapper.class, MessageSink.class), wired);
     }
 
     @Test
@@ -67,7 +66,8 @@ class ListenerStructureTest {
     void registerAllHandsEveryListenerToBukkit() {
         var registered = new ArrayList<Class<?>>();
         var registrar = new ListenerRegistrar(
-                listenerClasses().stream().map(ListenerStructureTest::instantiate).toList());
+                listenerClasses().stream().map(ListenerStructureTest::instantiate).toList(),
+                new RecordingSink());
 
         registrar.registerAll(recordingPluginManager(registered), stubPlugin());
 
@@ -79,7 +79,7 @@ class ListenerStructureTest {
     void unavailableListenerIsSkipped() {
         var registered = new ArrayList<Class<?>>();
         var logged = new ArrayList<String>();
-        var registrar = new ListenerRegistrar(List.of(new UnavailableListener()));
+        var registrar = new ListenerRegistrar(List.of(new UnavailableListener()), new RecordingSink());
 
         registrar.registerAll(recordingPluginManager(registered), stubPlugin(logged));
 
@@ -173,7 +173,8 @@ class ListenerStructureTest {
                 load("presentation.listener.OnPlayerLeaveListener"),
                 load("infrastructure.hook.SuperiorSkyblockInitializeListener"),
                 load("infrastructure.hook.IslandChangeRolePrivilegeListener"),
-                load("infrastructure.hook.IslandDisableFlagListener")
+                load("infrastructure.hook.IslandDisableFlagListener"),
+                load("infrastructure.hook.SuperiorSkyblockMenuInjector")
         );
     }
 
